@@ -2,8 +2,10 @@ import type { LucideIcon } from "lucide-react";
 import {
   Bitcoin,
   Car,
+  CarFront,
   LayoutDashboard,
   LineChart,
+  Percent,
   PieChart,
   Receipt,
   Wallet,
@@ -48,6 +50,8 @@ export const SPACE_REGISTRY: SpaceDefinition[] = [
       },
       { to: "/getaround/locations", label: "Locations", icon: Car },
       { to: "/getaround/depenses", label: "Dépenses", icon: Receipt },
+      { to: "/getaround/impots", label: "Impôts", icon: Percent },
+      { to: "/getaround/vehicules", label: "Véhicules", icon: CarFront },
     ],
   },
   {

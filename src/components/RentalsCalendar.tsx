@@ -8,14 +8,19 @@ import {
   isSameDay,
   isSameMonth,
   isToday,
-  parseISO,
   startOfMonth,
   startOfWeek,
 } from "date-fns";
 import { fr } from "date-fns/locale";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { formatMoney } from "@/lib/money";
-import { rentalDailyNet, rentalDayCount } from "@/lib/rentalStats";
+import {
+  formatRentalRange,
+  RENTAL_TIMING_META,
+  rentalDailyNet,
+  rentalDayCount,
+  rentalTiming,
+} from "@/lib/rentalStats";
 import { cn } from "@/lib/cn";
 import type { Rental } from "@/integrations/supabase/types";
 
@@ -23,6 +28,8 @@ type RentalsCalendarProps = {
   rentals: Rental[];
   onSelectRental: (rental: Rental) => void;
   onCreateOnDay: (isoDate: string) => void;
+  onToggleValidated?: (rental: Rental) => void;
+  validating?: boolean;
 };
 
 function rentalCoversDay(rental: Rental, day: Date): boolean {
@@ -36,6 +43,8 @@ export function RentalsCalendar({
   rentals,
   onSelectRental,
   onCreateOnDay,
+  onToggleValidated,
+  validating = false,
 }: RentalsCalendarProps) {
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selectedDay, setSelectedDay] = useState(() => new Date());
@@ -232,37 +241,88 @@ export function RentalsCalendar({
                 rental.end_at,
                 Number(rental.net_amount),
               );
+              const timing = rentalTiming(rental.start_at, rental.end_at);
+              const timingMeta = RENTAL_TIMING_META[timing];
+              const validated = Boolean(rental.is_validated);
               return (
                 <li key={rental.id}>
-                  <button
-                    type="button"
-                    onClick={() => onSelectRental(rental)}
-                    className="list-row flex w-full items-center justify-between gap-3 rounded-xl border-l-4 border-accent bg-white/95 px-3 py-2.5 text-left shadow-soft ring-1 ring-ink-100/80 transition hover:bg-ink-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:bg-ink-900/85 dark:ring-ink-700 dark:hover:bg-ink-800"
+                  <div
+                    className={cn(
+                      "list-row flex w-full items-center gap-2 rounded-xl border-l-4 bg-white/95 px-3 py-2.5 shadow-soft ring-1 ring-ink-100/80 dark:bg-ink-900/85 dark:ring-ink-700",
+                      timingMeta.borderClass,
+                      timing === "past" && !validated && "opacity-80",
+                      validated && "opacity-75",
+                    )}
                   >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-ink-900 dark:text-ink-50">
-                        {format(parseISO(rental.start_at), "dd/MM")} →{" "}
-                        {format(parseISO(rental.end_at), "dd/MM")}
-                        <span className="font-normal text-ink-500 dark:text-ink-300">
-                          {" "}
-                          · {days} j
-                        </span>
-                      </p>
-                      <p className="mt-0.5 truncate text-xs text-ink-500 dark:text-ink-300">
-                        {formatMoney(daily)}/j · Brut{" "}
-                        {formatMoney(Number(rental.gross_amount))}
-                        {rental.notes ? ` · ${rental.notes}` : ""}
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="font-display text-lg text-accent-dark dark:text-accent-bright">
-                        {formatMoney(Number(rental.net_amount))}
-                      </p>
-                      <p className="text-xs font-semibold text-ink-500 dark:text-ink-300">
-                        {formatMoney(daily)}/j
-                      </p>
-                    </div>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => onSelectRental(rental)}
+                      className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg text-left transition hover:bg-ink-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:hover:bg-ink-800"
+                    >
+                      <span
+                        className={cn(
+                          "inline-flex w-[4.5rem] shrink-0 items-center justify-center rounded-md px-1.5 py-0.5 text-center text-xs font-semibold leading-tight",
+                          timingMeta.badgeClass,
+                        )}
+                      >
+                        {timingMeta.label}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-ink-900 dark:text-ink-50">
+                          {formatRentalRange(rental.start_at, rental.end_at)}
+                          <span className="font-normal text-ink-500 dark:text-ink-300">
+                            {" "}
+                            · {days} j
+                          </span>
+                          {validated ? (
+                            <span className="ml-1.5 inline-flex items-center gap-0.5 text-xs font-semibold text-accent-dark dark:text-accent-bright">
+                              <Check className="size-3.5" aria-hidden />
+                              OK
+                            </span>
+                          ) : null}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-ink-500 dark:text-ink-300">
+                          {formatMoney(daily)}/j · Brut{" "}
+                          {formatMoney(Number(rental.gross_amount))}
+                          {rental.notes ? ` · ${rental.notes}` : ""}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right tabular-nums">
+                        <p
+                          className={cn(
+                            "font-display text-lg leading-none",
+                            timingMeta.amountClass,
+                          )}
+                        >
+                          {formatMoney(Number(rental.net_amount))}
+                        </p>
+                        <p className="mt-0.5 text-xs font-semibold text-ink-500 dark:text-ink-300">
+                          {formatMoney(daily)}/j
+                        </p>
+                      </div>
+                    </button>
+                    {onToggleValidated ? (
+                      <button
+                        type="button"
+                        className={cn(
+                          "grid size-11 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                          validated
+                            ? "bg-accent/15 text-accent-dark dark:bg-accent/25 dark:text-accent-bright"
+                            : "text-ink-800 hover:bg-ink-50 dark:text-ink-100 dark:hover:bg-white/10",
+                        )}
+                        aria-pressed={validated}
+                        aria-label={
+                          validated
+                            ? "Retirer la validation"
+                            : "Valider la location"
+                        }
+                        disabled={validating}
+                        onClick={() => onToggleValidated(rental)}
+                      >
+                        <Check className="size-4" aria-hidden />
+                      </button>
+                    ) : null}
+                  </div>
                 </li>
               );
             })}

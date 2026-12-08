@@ -197,6 +197,12 @@ html:not(.dark) .list-row button[aria-label*="Supprimer"] {
 .anim-delay-4 {
   animation-delay: 0.24s;
 }
+.anim-delay-5 {
+  animation-delay: 0.3s;
+}
+.anim-delay-6 {
+  animation-delay: 0.36s;
+}
 
 .brand-mark {
   position: relative;

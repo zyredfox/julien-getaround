@@ -6,25 +6,17 @@ import {
   startOfMonth,
 } from "date-fns";
 import type { Expense } from "@/integrations/supabase/types";
-import { inRange } from "@/lib/period";
+import {
+  dateToMonthInput,
+  inRange,
+  monthInputToDate,
+} from "@/lib/period";
 
 export type ExpenseOccurrence = Expense & {
   occurrence_on: string;
 };
 
-/** Convertit `yyyy-MM` (input month) en date `yyyy-MM-01`. */
-export function monthInputToDate(monthValue: string): string {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(monthValue)) {
-    return formatISO(startOfMonth(parseISO(monthValue)), {
-      representation: "date",
-    });
-  }
-  return `${monthValue}-01`;
-}
-
-export function dateToMonthInput(isoDate: string): string {
-  return format(startOfMonth(parseISO(isoDate)), "yyyy-MM");
-}
+export { dateToMonthInput, monthInputToDate };
 
 /**
  * Déplie les abonnements en une occurrence par mois.

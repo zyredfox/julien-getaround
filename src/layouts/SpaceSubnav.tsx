@@ -20,7 +20,7 @@ export function SpaceSubnav({ items, label }: SpaceSubnavProps) {
           end={item.end}
           className={({ isActive }) =>
             cn(
-              "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold whitespace-nowrap transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+              "inline-flex min-h-11 min-w-[5.5rem] flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold whitespace-nowrap transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-3",
               isActive
                 ? "bg-ink-900 text-white dark:bg-accent"
                 : "text-ink-700 hover:bg-ink-50 dark:text-ink-200 dark:hover:bg-ink-800",

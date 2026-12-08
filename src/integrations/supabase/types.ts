@@ -43,6 +43,7 @@ export type Rental = {
   platform_fees: number;
   net_amount: number;
   notes: string | null;
+  is_validated: boolean;
   created_at: string;
 };
 
@@ -146,6 +147,7 @@ export type Database = {
           platform_fees?: number;
           net_amount?: number;
           notes?: string | null;
+          is_validated?: boolean;
           created_at?: string;
         }
       >;

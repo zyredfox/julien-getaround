@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { format, parseISO, startOfMonth } from "date-fns";
+import { endOfMonth, format, formatISO, parseISO, startOfMonth } from "date-fns";
 import { fr } from "date-fns/locale";
 import type {
   Expense,
@@ -11,11 +11,14 @@ import { expandAmortizationForPeriod, monthlyAmortAmount } from "@/lib/amortizat
 import { categoryLabel } from "@/lib/categories";
 import { expandExpensesForPeriod } from "@/lib/expandExpenses";
 import {
+  defaultPeriodSelection,
+  formatMonthRangeLabel,
   inRange,
   resolvePeriod,
   type PeriodMode,
   type PeriodSelection,
 } from "@/lib/period";
+import { occupancyStats } from "@/lib/rentalStats";
 import { estimateTax } from "@/lib/taxEstimate";
 
 export type MonthDetailLine = {
@@ -82,7 +85,11 @@ export function useBilan(
   vehicle?: Vehicle,
 ) {
   return useMemo(() => {
-    const period = resolvePeriod(periodSelection);
+    const selection: PeriodSelection =
+      typeof periodSelection === "string"
+        ? defaultPeriodSelection(periodSelection)
+        : periodSelection;
+    let period = resolvePeriod(selection);
     const filteredRentals = (rentals ?? []).filter((rental) =>
       inRange(rental.start_at, period.from, period.to),
     );
@@ -132,6 +139,10 @@ export function useBilan(
           settings: taxSettings,
         })
       : null;
+
+    /** Revenus nets − dépenses − amort − impôts (0 si impôts non config). */
+    const taxAmount = tax?.estimatedTax ?? 0;
+    const realNet = cashNet - amortization - taxAmount;
 
     const monthMap = new Map<string, MonthBucket>();
 
@@ -225,6 +236,33 @@ export function useBilan(
       value,
     }));
 
+    if (selection.mode === "all") {
+      if (cashflow.length > 0) {
+        const from = `${cashflow[0].key}-01`;
+        const to = formatISO(
+          endOfMonth(parseISO(`${cashflow[cashflow.length - 1].key}-01`)),
+          { representation: "date" },
+        );
+        period = {
+          from,
+          to,
+          label: `Tout · ${formatMonthRangeLabel(from, to)}`,
+        };
+      } else {
+        period = {
+          from: null,
+          to: null,
+          label: "Tout · aucune donnée",
+        };
+      }
+    }
+
+    const occupancy = occupancyStats(
+      filteredRentals,
+      period.from,
+      period.to,
+    );
+
     return {
       period,
       rentalCount: filteredRentals.length,
@@ -235,11 +273,17 @@ export function useBilan(
       monthlyAmort,
       cashNet,
       economicNet,
+      /** Cash − amort − impôts : rentabilité complète du bien. */
+      realNet,
       tax,
       cashflow,
       cumulative,
       byCategory,
       hasAmortConfig: monthlyAmort != null,
+      rentedDays: occupancy.rentedDays,
+      periodDays: occupancy.periodDays,
+      occupationRate: occupancy.occupationRate,
+      netPerRentedDay: occupancy.netPerRentedDay,
     };
   }, [rentals, expenses, taxSettings, periodSelection, vehicle]);
 }

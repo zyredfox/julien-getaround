@@ -11,6 +11,7 @@ type RentalInput = {
   platform_fees: number;
   net_amount: number;
   notes?: string | null;
+  is_validated?: boolean;
 };
 
 export function useRentals(vehicleId: string | undefined) {
@@ -37,7 +38,7 @@ export function useRentals(vehicleId: string | undefined) {
     mutationFn: async (input: RentalInput) => {
       const { data, error } = await supabase
         .from("rentals")
-        .insert({ ...input, owner_id: user!.id })
+        .insert({ ...input, owner_id: user!.id, is_validated: false })
         .select("*")
         .single();
       if (error) throw error;
@@ -68,6 +69,29 @@ export function useRentals(vehicleId: string | undefined) {
     },
   });
 
+  const setRentalValidated = useMutation({
+    mutationFn: async ({
+      id,
+      is_validated,
+    }: {
+      id: string;
+      is_validated: boolean;
+    }) => {
+      const { data, error } = await supabase
+        .from("rentals")
+        .update({ is_validated })
+        .eq("id", id)
+        .eq("owner_id", user!.id)
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data as Rental;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["rentals"] });
+    },
+  });
+
   const deleteRental = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
@@ -82,5 +106,11 @@ export function useRentals(vehicleId: string | undefined) {
     },
   });
 
-  return { ...query, createRental, updateRental, deleteRental };
+  return {
+    ...query,
+    createRental,
+    updateRental,
+    setRentalValidated,
+    deleteRental,
+  };
 }
